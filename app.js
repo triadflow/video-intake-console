@@ -1041,7 +1041,6 @@ function youtubePlayerMarkup() {
     <div class="playback-time-overlay" id="playbackTimeOverlay" aria-hidden="true">
       <div class="playback-time-inner">
         <div class="playback-time-value" id="playbackTimeValue"></div>
-        <div class="playback-time-label">left</div>
       </div>
     </div>`;
 }
