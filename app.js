@@ -100,6 +100,7 @@ const nearEndRatio = 0.95;
 let youtubeApiReady = false;
 let youtubeApiLoading = false;
 let youtubePlayer = null;
+let youtubePlayerState = null;
 let renderedVideoKey = '';
 let playbackTimer = null;
 let playbackSaveInFlight = Promise.resolve();
@@ -511,6 +512,22 @@ function formatDuration(seconds) {
   const secs = total % 60;
   if (hours) return `${hours}:${String(minutes).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
   return `${minutes}:${String(secs).padStart(2, '0')}`;
+}
+
+function safePlayerSeconds() {
+  try {
+    return youtubePlayer?.getCurrentTime() || 0;
+  } catch {
+    return 0;
+  }
+}
+
+function remainingPlaybackSeconds(item) {
+  if (!item) return null;
+  const duration = Number(safePlayerDuration() || item.duration || item.playbackPosition?.duration) || 0;
+  if (!duration) return null;
+  const seconds = youtubePlayer ? safePlayerSeconds() : resumeSecondsFor(item);
+  return Math.max(0, duration - Math.max(0, Number(seconds) || 0));
 }
 
 function formatDurationCompact(seconds) {
@@ -1018,12 +1035,44 @@ window.onYouTubeIframeAPIReady = () => {
   if (item?.videoId) renderYouTubePlayer(item, true);
 };
 
+function youtubePlayerMarkup() {
+  return `
+    <div id="youtubePlayerHost" style="width:100%;height:100%;"></div>
+    <div class="playback-time-overlay" id="playbackTimeOverlay" aria-hidden="true">
+      <div class="playback-time-inner">
+        <div class="playback-time-value" id="playbackTimeValue"></div>
+        <div class="playback-time-label">left</div>
+      </div>
+    </div>`;
+}
+
+function shouldShowPlaybackTimeOverlay(item) {
+  if (!item?.videoId) return false;
+  if (youtubePlayerState === window.YT?.PlayerState?.PLAYING) return false;
+  return remainingPlaybackSeconds(item) !== null;
+}
+
+function updatePlaybackTimeOverlay() {
+  const overlay = document.getElementById('playbackTimeOverlay');
+  const value = document.getElementById('playbackTimeValue');
+  const item = currentItem();
+  const remaining = remainingPlaybackSeconds(item);
+  const visible = overlay && value && shouldShowPlaybackTimeOverlay(item) && remaining !== null;
+  els.videoFrame.classList.toggle('show-playback-overlay', Boolean(visible));
+  if (visible) value.textContent = formatDuration(remaining);
+}
+
 function renderYouTubePlayer(item, force = false) {
   const key = playbackKey(item);
-  if (!force && youtubePlayer && renderedVideoKey === key) return;
+  if (!force && youtubePlayer && renderedVideoKey === key) {
+    updatePlaybackTimeOverlay();
+    return;
+  }
   destroyYouTubePlayer();
   renderedVideoKey = key;
-  els.videoFrame.innerHTML = '<div id="youtubePlayerHost" style="width:100%;height:100%;"></div>';
+  youtubePlayerState = null;
+  els.videoFrame.innerHTML = youtubePlayerMarkup();
+  updatePlaybackTimeOverlay();
   if (!youtubeApiReady || !window.YT?.Player) {
     loadYouTubeApi();
     return;
@@ -1043,6 +1092,8 @@ function renderYouTubePlayer(item, force = false) {
       onReady: (event) => {
         scheduleYouTubeCaptionsDisabled(event.target);
         if (start > 0) event.target.seekTo(start, true);
+        youtubePlayerState = event.target.getPlayerState?.() ?? null;
+        updatePlaybackTimeOverlay();
       },
       onStateChange: (event) => {
         scheduleYouTubeCaptionsDisabled(event.target);
@@ -1084,6 +1135,8 @@ function destroyYouTubePlayer() {
   stopPlaybackTimer();
   saveCurrentPlaybackPosition();
   clearCaptionDisableTimers();
+  youtubePlayerState = null;
+  els.videoFrame.classList.remove('show-playback-overlay');
   if (!youtubePlayer) return;
   try {
     youtubePlayer.destroy();
@@ -1096,6 +1149,8 @@ function destroyYouTubePlayer() {
 function handlePlayerStateChange(event) {
   const item = currentItem();
   if (!item) return;
+  youtubePlayerState = event.data;
+  updatePlaybackTimeOverlay();
   if (event.data === YT.PlayerState.PLAYING) {
     if (item.watchState === 'new') {
       item.watchState = 'watching';
@@ -1104,6 +1159,7 @@ function handlePlayerStateChange(event) {
     startPlaybackTimer();
     renderQueue();
     renderPreview();
+    updatePlaybackTimeOverlay();
     if (window.lucide) lucide.createIcons();
   }
   if (event.data === YT.PlayerState.PAUSED) {
@@ -1117,6 +1173,7 @@ function handlePlayerStateChange(event) {
     stopPlaybackTimer();
     patchCurrent({ watchState: 'watched', playbackPosition: item.playbackPosition }).catch((err) => console.error('[playback] completion save failed', err));
     render();
+    updatePlaybackTimeOverlay();
   }
 }
 
@@ -1176,6 +1233,7 @@ function renderPlaybackState() {
   const item = currentItem();
   if (!item) return;
   els.resumeStatePill.textContent = playbackLabel(item);
+  updatePlaybackTimeOverlay();
   renderQueue();
   renderPreview();
   if (window.lucide) lucide.createIcons();
