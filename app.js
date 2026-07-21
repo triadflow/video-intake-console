@@ -139,8 +139,8 @@ async function api(path, options = {}) {
 }
 
 function currentItem() {
-  const visible = filteredQueue();
-  return visible.find((item) => item.id === state.currentId) || visible[0] || null;
+  const selected = state.queue.find((item) => item.id === state.currentId);
+  return selected || filteredQueue()[0] || null;
 }
 
 function selectedAction() {
@@ -148,7 +148,11 @@ function selectedAction() {
 }
 
 function filteredQueue() {
-  return state.queue.filter((item) => matchesFilterQuery(item, state.filterQuery));
+  return normalQueueItems().filter((item) => matchesFilterQuery(item, state.filterQuery));
+}
+
+function normalQueueItems() {
+  return state.queue.filter((item) => !item.rewatchLater);
 }
 
 function rewatchItems() {
@@ -343,8 +347,10 @@ function syncActiveViewToQuery() {
   state.activeViewId = matched?.id || '';
 }
 
-function selectFirstVisibleIfNeeded() {
+function selectFirstVisibleIfNeeded({ preserveRewatchCurrent = false } = {}) {
   const visible = filteredQueue();
+  const selected = state.queue.find((item) => item.id === state.currentId);
+  if (preserveRewatchCurrent && selected?.rewatchLater) return;
   if (!visible.some((item) => item.id === state.currentId)) {
     state.currentId = visible[0]?.id || '';
   }
@@ -778,7 +784,7 @@ async function copyText(text) {
 function renderFilters() {
   syncActiveViewToQuery();
   els.filterRow.innerHTML = allViews().map((view) => {
-    const count = state.queue.filter((item) => matchesFilterQuery(item, view.query)).length;
+    const count = normalQueueItems().filter((item) => matchesFilterQuery(item, view.query)).length;
     const active = view.id === state.activeViewId ? ' active' : '';
     return `<button class="filter-chip${active}" data-view-id="${escapeHtml(view.id)}">${escapeHtml(view.name)} <span>${count}</span></button>`;
   }).join('');
@@ -802,7 +808,8 @@ function renderFilters() {
 
 function renderQueue() {
   const visible = filteredQueue();
-  els.queueCount.textContent = `${visible.length}/${state.queue.length} shown`;
+  const feedTotal = normalQueueItems().length;
+  els.queueCount.textContent = `${visible.length}/${feedTotal} shown`;
   els.queueList.innerHTML = visible.map((item) => {
     const active = item.id === state.currentId ? ' active' : '';
     const thumbCandidates = thumbnailCandidatesForItem(item);
@@ -818,7 +825,6 @@ function renderQueue() {
     if (channel) metaParts.push(escapeHtml(channel));
     metaParts.push(`<span class="meta-state">${escapeHtml(formatState(item.processingState))}</span>`);
     if (resumeText) metaParts.push(escapeHtml(resumeText));
-    if (item.rewatchLater) metaParts.push('<span class="pill red">rewatch</span>');
     const metaLine = metaParts.join('<span class="meta-sep"></span>');
     const labelPills = renderLabelPills(item, { max: 2 });
     const railClass = pillClassForProcessing(item.processingState);
@@ -1479,7 +1485,7 @@ function renderRewatchGrid() {
             <button class="icon-btn rewatch-skill" data-id="${escapeHtml(item.id)}" type="button" title="Select for skill action" aria-label="Select for skill action">
               <i data-lucide="send"></i>
             </button>
-            <button class="icon-btn rewatch-open" data-id="${escapeHtml(item.id)}" type="button" title="Select in queue" aria-label="Select in queue">
+            <button class="icon-btn rewatch-open" data-id="${escapeHtml(item.id)}" type="button" title="Open player" aria-label="Open player">
               <i data-lucide="panel-left-open"></i>
             </button>
           </div>
@@ -1563,7 +1569,7 @@ async function refresh() {
   const validLabelIds = new Set(state.labels.map((label) => label.id));
   state.rewatchLabelIds = state.rewatchLabelIds.filter((labelId) => validLabelIds.has(labelId));
   syncActiveViewToQuery();
-  selectFirstVisibleIfNeeded();
+  selectFirstVisibleIfNeeded({ preserveRewatchCurrent: true });
   if (!state.actions.some((action) => action.id === state.selectedAction)) {
     state.selectedAction = state.actions[0]?.id || '';
   }
