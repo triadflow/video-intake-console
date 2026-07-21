@@ -425,6 +425,49 @@ function renderLabelPills(item, { max = 3 } = {}) {
   return shown.join('');
 }
 
+function compactTagText(value, maxLength = 24) {
+  const text = String(value || '').trim().replace(/\s+/g, ' ');
+  if (text.length <= maxLength) return text;
+  return `${text.slice(0, Math.max(0, maxLength - 3)).trim()}...`;
+}
+
+function derivedRewatchTags(item) {
+  const tags = [];
+  const source = compactTagText(queueSourceLabel(item));
+  if (source) tags.push({ name: source, color: '#51a7f9' });
+  if (item?.duration) tags.push({ name: formatDurationCompact(item.duration), color: '#a78bfa' });
+  tags.push({
+    name: rewatchItemDone(item) ? 'watched' : formatState(item?.watchState || 'open'),
+    color: rewatchItemDone(item) ? '#2fbf80' : '#f1a940',
+  });
+  if (item?.processingState) tags.push({ name: formatState(item.processingState), color: '#66717f' });
+  tags.push({ name: 'rewatch', color: '#e33d3d' });
+  return tags;
+}
+
+function renderRewatchCardTags(item) {
+  const labels = labelsForItem(item).map((label) => ({
+    name: label.name,
+    color: safeLabelColor(label.color),
+    title: label.name,
+  }));
+  const shown = labels.slice(0, labels.length > 4 ? 3 : 4);
+  const seen = new Set(shown.map((tag) => String(tag.name || '').toLowerCase()));
+  for (const tag of derivedRewatchTags(item)) {
+    const key = String(tag.name || '').toLowerCase();
+    if (!key || seen.has(key) || shown.length >= 3) continue;
+    shown.push(tag);
+    seen.add(key);
+  }
+  if (labels.length > 4 && shown.length < 4) {
+    shown.push({ name: `+${labels.length - 3}`, color: '#66717f', title: `${labels.length - 3} more labels` });
+  }
+  return shown.slice(0, 4).map((tag) => {
+    const color = safeLabelColor(tag.color);
+    return `<span class="label-pill" title="${escapeHtml(tag.title || tag.name)}" style="color:${color};border-color:${color}66;background:${color}14">${escapeHtml(compactTagText(tag.name))}</span>`;
+  }).join('');
+}
+
 function playbackKey(item) {
   if (!item) return '';
   if (item.videoId) return `youtube:${item.videoId}`;
@@ -1446,7 +1489,7 @@ function renderRewatchGrid() {
     const note = String(item.notes || item.description || 'Saved for a second pass. Add watch notes to capture why this video matters.').trim();
     const date = formatShortDate(item.rewatchSavedAt || item.updatedAt || item.createdAt);
     const source = queueSourceLabel(item);
-    const labels = renderLabelPills(item, { max: 4 }) || '<span class="empty-copy">No labels</span>';
+    const tags = renderRewatchCardTags(item);
     return `
       <article class="rewatch-card" data-id="${escapeHtml(item.id)}">
         <div class="rewatch-thumb">
@@ -1476,7 +1519,7 @@ function renderRewatchGrid() {
             <span>${escapeHtml(playbackLabel(item).replace('resume: ', ''))}</span>
           </div>
           <div class="rewatch-note">${escapeHtml(note)}</div>
-          <div class="rewatch-labels">${labels}</div>
+          <div class="rewatch-labels">${tags}</div>
           <div class="rewatch-card-actions">
             <button class="primary-btn rewatch-resume" data-id="${escapeHtml(item.id)}" type="button">
               <i data-lucide="${rewatchItemDone(item) ? 'rotate-ccw' : 'play'}"></i>
