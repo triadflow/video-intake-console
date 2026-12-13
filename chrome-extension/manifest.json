@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "Save X videos to Video Intake Console",
+  "description": "Save a video post from X to your local video collection.",
+  "version": "0.1.0",
+  "background": { "service_worker": "worker.js" },
+  "host_permissions": [
+    "http://video-intake-console.server.localhost/*",
+    "http://127.0.0.1/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": ["https://x.com/*", "https://twitter.com/*"],
+      "js": ["timeline.js"],
+      "css": ["timeline.css"]
+    }
+  ]
+}

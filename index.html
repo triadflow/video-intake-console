@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Video Intake Console</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/x-videos.css">
   <script src="/vendor/lucide.min.js"></script>
   <style>
     :root {
@@ -1690,6 +1691,10 @@
           Rewatch Later
           <span class="counter" id="rewatchTabCount">0</span>
         </button>
+        <button class="app-tab" type="button" data-app-view="x-videos" aria-controls="xVideosView">
+          <i data-lucide="video"></i>
+          X Videos
+        </button>
       </nav>
       <div class="top-status">
         <span class="dot"></span>
@@ -1959,6 +1964,34 @@
         </section>
       </main>
     </section>
+
+    <main class="x-videos app-view" id="xVideosView" hidden>
+      <h2>X Videos</h2>
+      <form class="x-video-filters" aria-label="Filter X videos">
+        <div class="field-group">
+          <label for="xVideoSearch">Search</label>
+          <input type="search" id="xVideoSearch" placeholder="Title, caption, or handle">
+        </div>
+        <div class="field-group">
+          <label for="xVideoAuthor">Author</label>
+          <select id="xVideoAuthor"><option value="">All authors</option></select>
+        </div>
+        <div class="field-group">
+          <label for="xVideoFrom">Published from</label>
+          <input type="date" id="xVideoFrom">
+        </div>
+        <div class="field-group">
+          <label for="xVideoThrough">Published through</label>
+          <input type="date" id="xVideoThrough">
+        </div>
+        <button type="reset" class="secondary-btn">Clear filters</button>
+      </form>
+      <p class="x-video-status" id="xVideoStatus" role="status"></p>
+      <div class="x-video-workspace">
+        <ul class="x-video-list" id="xVideoList" aria-label="X video collection"></ul>
+        <article class="x-video-detail" id="xVideoDetail" aria-labelledby="xVideoTitle" hidden></article>
+      </div>
+    </main>
   </div>
 
   <div class="toast-stack" id="toastStack"></div>

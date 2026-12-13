@@ -5,8 +5,10 @@ import { createReadStream } from 'node:fs';
 import { mkdir, readFile, readdir, rename, stat, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
+import { homedir } from 'node:os';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { createXThumbnailCache, mergeXVideo, normalizeXVideo } from './x-video-collection.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 4177);
@@ -15,10 +17,12 @@ const STATE_PATH = path.join(DATA_DIR, 'state.json');
 const LOG_DIR = path.join(DATA_DIR, 'logs');
 const MAX_BODY = 2_000_000;
 const DEFAULT_RUN_TIMEOUT_MS = Number(process.env.VIDEO_INTAKE_RUN_TIMEOUT_MS || 10 * 60 * 1000);
+const xVideoSeed = JSON.parse(await readFile(path.join(__dirname, 'x-videos.json'), 'utf8'));
+const xThumbnails = createXThumbnailCache(DATA_DIR, atomicWriteFile);
 
-const LIVING_DOC_CWD = '/Users/rene/projects/living-doc-compositor';
-const USER_CLAUDE_SKILLS = path.join(process.env.HOME || '/Users/rene', '.claude/skills');
-const CLAUDE_PROJECTS_DIR = path.join(process.env.HOME || '/Users/rene', '.claude/projects');
+const LIVING_DOC_CWD = path.join(homedir(), 'projects/living-doc-compositor');
+const USER_CLAUDE_SKILLS = path.join(homedir(), '.claude/skills');
+const CLAUDE_PROJECTS_DIR = path.join(homedir(), '.claude/projects');
 
 const CONFIG = {
   skillRoots: [
@@ -79,6 +83,7 @@ const MIME = {
   '.css': 'text/css; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
   '.svg': 'image/svg+xml',
+  '.webp': 'image/webp',
 };
 
 let state = null;
@@ -117,6 +122,7 @@ async function loadState() {
   state.playlistSubscriptions ||= [];
   state.labels ||= [];
   state.filterViews ||= [];
+  state.xVideos ||= [];
   if (typeof state.activeFilterQuery !== 'string') state.activeFilterQuery = 'created:today';
   for (const item of state.queue) {
     item.labelIds ||= [];
@@ -1101,6 +1107,55 @@ async function refreshAllPlaylistsOnStartup() {
 
 async function handleApi(req, res, pathname) {
   await loadState();
+  if (pathname === '/api/x-videos') {
+    if (req.method === 'GET') {
+      const collection = new Map(xVideoSeed.map((video) => [video.postId, video]));
+      for (const video of state.xVideos) collection.set(video.postId, video);
+      sendJson(res, 200, { videos: [...collection.values()].map(xThumbnails.withLocalPath) });
+      return;
+    }
+    if (req.method === 'POST') {
+      const origin = req.headers.origin;
+      if ((origin && !/^chrome-extension:\/\/[a-p]{32}$/.test(origin)) ||
+        (!origin && req.headers['sec-fetch-site'] === 'cross-site')) {
+        sendError(res, 403, 'The video collection accepts saves from the Chrome extension.');
+        return;
+      }
+      if (req.headers['content-type']?.split(';')[0].trim() !== 'application/json') {
+        sendError(res, 415, 'A JSON video record is required.');
+        return;
+      }
+      const incoming = normalizeXVideo(await readJson(req));
+      const result = await withStateMutation('save X video', async () => {
+        const previous = state.xVideos.find((video) => video.postId === incoming.postId);
+        const seed = xVideoSeed.find((video) => video.postId === incoming.postId);
+        const video = mergeXVideo(previous || seed, incoming, nowIso());
+        const collection = state.xVideos;
+        state.xVideos = [...collection.filter((entry) => entry.postId !== video.postId), video];
+        try {
+          await saveState();
+        } catch (error) {
+          state.xVideos = collection;
+          throw error;
+        }
+        return { video, alreadySaved: Boolean(previous || seed) };
+      }, { save: false });
+      await xThumbnails.cache(result.video);
+      sendJson(res, result.alreadySaved ? 200 : 201, { ...result, video: xThumbnails.withLocalPath(result.video) });
+      return;
+    }
+  }
+  const xThumbnail = pathname.match(/^\/api\/x-videos\/(\d{1,20})\/thumbnail$/);
+  if (xThumbnail && req.method === 'GET') {
+    const cached = xThumbnails.find(xThumbnail[1]);
+    if (!cached) {
+      sendError(res, 404, 'Cached thumbnail not found.');
+      return;
+    }
+    res.writeHead(200, { 'content-type': cached.contentType, 'cache-control': 'private, max-age=86400' });
+    createReadStream(cached.file).on('error', () => res.destroy()).pipe(res);
+    return;
+  }
   if (req.method === 'GET' && pathname === '/api/health') {
     const discovered = await discoverActions();
     sendJson(res, 200, {

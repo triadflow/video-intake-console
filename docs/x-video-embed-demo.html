@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>X Videos · Video Intake Console</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #101216;
+      --panel: #191c22;
+      --line: #313743;
+      --text: #f1f3f7;
+      --muted: #abb5c4;
+      --accent: #88bdff;
+      font-family: Inter, system-ui, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    [hidden] { display: none !important; }
+    a { color: var(--accent); }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+    .app-header {
+      padding: 14px max(20px, calc((100% - 1320px) / 2 + 24px));
+      border-bottom: 1px solid var(--line);
+      color: var(--muted);
+      font-size: .875rem;
+      font-weight: 650;
+    }
+
+    main { max-width: 1320px; margin: auto; padding: 25px 24px 48px; }
+    h1, h2, h3, p { margin: 0; }
+    h1 { margin-bottom: 18px; font-size: clamp(1.6rem, 4vw, 2.15rem); }
+    h2 { font-size: clamp(1.15rem, 2.6vw, 1.55rem); line-height: 1.25; }
+    h3 { font-size: .95rem; }
+    .filters { display: grid; grid-template-columns: 2fr 1.2fr 1fr 1fr auto; align-items: end; gap: 10px; }
+    label { min-width: 0; display: grid; gap: 6px; color: var(--muted); font-size: .8rem; font-weight: 650; }
+    input, select, button { font: inherit; }
+    input, select, .reset {
+      min-width: 0;
+      min-height: 41px;
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: var(--panel);
+      color: var(--text);
+      padding: 8px 10px;
+      font-size: .875rem;
+    }
+
+    input::placeholder { color: var(--muted); }
+    button { cursor: pointer; }
+    .reset:hover { border-color: var(--accent); }
+    .result-count { margin: 17px 0 10px; font-size: .82rem; color: var(--muted); }
+    .workspace { display: grid; grid-template-columns: minmax(260px, .46fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+    .cards { display: grid; gap: 8px; padding: 0; margin: 0; list-style: none; }
+
+    .card {
+      display: grid;
+      grid-template-columns: 108px minmax(0, 1fr);
+      gap: 12px;
+      align-items: center;
+      text-align: left;
+      width: 100%;
+      padding: 9px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: var(--panel);
+      color: var(--text);
+    }
+
+    .card:hover { border-color: #697789; }
+    .card[aria-pressed="true"] { background: #202b3a; border-color: var(--accent); }
+    .thumbnail {
+      aspect-ratio: 16 / 9;
+      border-radius: 5px;
+      overflow: hidden;
+      position: relative;
+      background: #2a3546;
+    }
+
+    .thumbnail img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .thumbnail .duration {
+      position: absolute;
+      right: 4px;
+      bottom: 4px;
+      padding: 2px 4px;
+      border-radius: 3px;
+      font-size: .67rem;
+      background: #101216ed;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .card-details { display: grid; gap: 5px; }
+    .card-title { font-size: .9rem; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+    .card-meta, .sample { font-size: .76rem; color: var(--muted); }
+    .sample { display: block; padding-top: 3px; }
+
+    .detail { min-width: 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--panel); }
+    .detail-heading { padding: 16px 18px 12px; }
+    .byline { display: flex; flex-wrap: wrap; align-items: baseline; gap: 5px 11px; margin-top: 8px; color: var(--muted); font-size: .85rem; }
+    .byline a { text-decoration: none; }
+    .byline a:hover { text-decoration: underline; }
+    .byline .handle { color: var(--muted); }
+    .video { padding: 0 12px; }
+    .embed-shell { min-height: 8rem; }
+    .embed-shell blockquote {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 8rem;
+      margin: 0;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      text-align: center;
+    }
+    .embed-status { color: var(--muted); font-size: .85rem; }
+    .embed-shell iframe { max-width: 100%; }
+    .sample-preview {
+      display: grid;
+      place-items: center;
+      aspect-ratio: 16 / 7;
+      border-radius: 8px;
+      background: #202a3a;
+      color: var(--muted);
+      font-size: .85rem;
+    }
+    .detail-content { padding: 17px 18px 18px; display: grid; gap: 17px; }
+    .caption { color: #dce3ed; white-space: pre-wrap; line-height: 1.55; font-size: .9rem; overflow-wrap: anywhere; }
+    dl { margin: 0; }
+    .facts, .metrics {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+      gap: 10px;
+      margin-top: 8px;
+    }
+    .facts div, .metrics div { padding: 8px 9px; background: var(--bg); border-radius: 6px; }
+    dt { color: var(--muted); font-size: .75rem; }
+    dd { margin: 4px 0 0; font-size: .85rem; line-height: 1.3; overflow-wrap: anywhere; }
+    .metrics dd { font-variant-numeric: tabular-nums; }
+    .section-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; }
+    .section-heading time { color: var(--muted); font-size: .75rem; }
+    .extras { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 15px; font-size: .8rem; color: var(--muted); overflow-wrap: anywhere; }
+    .empty { grid-column: 1 / -1; padding: 22px; border: 1px solid var(--line); border-radius: 8px; color: var(--muted); }
+    .empty p + p { margin-top: 6px; font-size: .85rem; }
+
+    @media (max-width: 900px) {
+      .filters { grid-template-columns: minmax(0, 1.2fr) repeat(2, minmax(0, 1fr)) auto; }
+      .filters label:first-child { grid-column: 1 / -1; }
+      .card { grid-template-columns: 82px minmax(0, 1fr); }
+    }
+
+    @media (max-width: 675px) {
+      .app-header { padding-inline: 16px; }
+      main { padding: 19px 14px 32px; }
+      .filters { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+      .filters label:first-child { grid-column: 1 / -1; }
+      .workspace { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+      .card { grid-template-columns: 95px minmax(0, 1fr); }
+      .detail-heading, .detail-content { padding-inline: 13px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="app-header">Video Intake Console</header>
+  <main>
+    <h1>X Videos</h1>
+    <form class="filters" aria-label="Filter videos">
+      <label>Search
+        <input id="search" type="search" placeholder="Title, caption, or handle">
+      </label>
+      <label>Author
+        <select id="author"><option value="">All authors</option></select>
+      </label>
+      <label>Published from
+        <input id="from" type="date">
+      </label>
+      <label>Published through
+        <input id="through" type="date">
+      </label>
+      <button class="reset" type="reset">Clear filters</button>
+    </form>
+    <p class="result-count" id="count" role="status" aria-live="polite"></p>
+
+    <div class="workspace">
+      <ul class="cards" id="cards" aria-label="Video collection"></ul>
+      <article class="detail" id="detail" aria-labelledby="video-title"></article>
+      <div class="empty" id="empty" hidden>
+        <p id="empty-message"></p>
+        <p>Clear or change the filters to see more videos.</p>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const seedVideos = [
+      {
+        postId: '2124973518248985081',
+        title: 'Riemann Hypothesis Proof Explained',
+        sourceUrl: 'https://x.com/singularity_bly/status/2124973518248985081',
+        author: { name: 'Sahibzada Allahyar', handle: '@singularity_bly', url: 'https://x.com/singularity_bly' },
+        publishedAt: '2026-11-23T21:09:01.000Z',
+        caption: "Riemann Hypothesis Proof Explained: this is by far the best explanation on the internet. I studied mathematics at Cambridge & spent the last 3 nights sleepless to get this out.\nThis is NOT AI slop. A lot of human effort went into this lecture. Watch till the end & you'll agree",
+        thumbnail: {
+          url: 'https://pbs.twimg.com/amplify_video_thumb/2124894342238117888/img/ouuHLbCffzSroieo?format=webp&name=large',
+          width: 3840,
+          height: 2160
+        },
+        media: { durationSeconds: 1300.7, width: 3840, height: 2160, subtitleLanguage: 'en', subtitleStatus: 'placeholder' },
+        engagement: { asOf: '2026-11-24', views: 131536, likes: 2403, reposts: 456, replies: 45, bookmarks: 2722 }
+      },
+      {
+        postId: 'sample-planet',
+        title: 'Tracing a planet’s orbit',
+        author: { name: 'Sample Science Desk', handle: '@sample_science' },
+        publishedAt: '2026-11-21T03:00:00.000Z',
+        caption: 'A short visual explanation of how to read an orbital path.',
+        media: { durationSeconds: 102 },
+        sample: true
+      },
+      {
+        postId: 'sample-map',
+        title: 'How to read a contour map',
+        author: { name: 'Sample Field Notes', handle: '@sample_fieldnotes' },
+        publishedAt: '2026-11-18T04:00:00.000Z',
+        caption: 'A field demo showing how contour spacing changes with slope.',
+        media: { durationSeconds: 74 },
+        sample: true
+      }
+    ];
+
+    const storageKey = 'video-intake-console.x-collection-mock.v1';
+
+    function loadCollection() {
+      try {
+        const saved = localStorage.getItem(storageKey);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed) && parsed.every(video => video?.postId && video.author?.handle && video.media)) {
+            return parsed;
+          }
+        }
+        localStorage.setItem(storageKey, JSON.stringify(seedVideos));
+      } catch {
+        // The mock still works when local storage is unavailable.
+      }
+      return seedVideos;
+    }
+
+    const videos = loadCollection().slice().sort((first, second) => Date.parse(second.publishedAt) - Date.parse(first.publishedAt));
+    const form = document.querySelector('.filters');
+    const search = document.querySelector('#search');
+    const author = document.querySelector('#author');
+    const from = document.querySelector('#from');
+    const through = document.querySelector('#through');
+    const count = document.querySelector('#count');
+    const cards = document.querySelector('#cards');
+    const detail = document.querySelector('#detail');
+    const empty = document.querySelector('#empty');
+    const emptyMessage = document.querySelector('#empty-message');
+    const dates = new Intl.DateTimeFormat('en', { dateStyle: 'medium' });
+    const timestamps = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'short' });
+    const localDay = new Intl.DateTimeFormat('en', { year: 'numeric', month: '2-digit', day: '2-digit' });
+    const numbers = new Intl.NumberFormat('en');
+    let selectedId = null;
+
+    function escapeHtml(value) {
+      return String(value ?? '').replace(/[&<>"']/g, character => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      })[character]);
+    }
+
+    function httpsUrl(value) {
+      try {
+        const url = new URL(value);
+        return url.protocol === 'https:' ? escapeHtml(url.href) : '';
+      } catch {
+        return '';
+      }
+    }
+
+    function dateKey(value) {
+      const parts = Object.fromEntries(localDay.formatToParts(new Date(value)).map(part => [part.type, part.value]));
+      return [parts.year, parts.month, parts.day].join('-');
+    }
+
+    function duration(seconds) {
+      const total = Math.round(seconds);
+      const hours = Math.floor(total / 3600);
+      const minutes = Math.floor(total / 60) % 60;
+      const remainder = String(total % 60).padStart(2, '0');
+      return hours ? hours + ':' + String(minutes).padStart(2, '0') + ':' + remainder : minutes + ':' + remainder;
+    }
+
+    function stat(label, value) {
+      return '<div><dt>' + escapeHtml(label) + '</dt><dd>' + escapeHtml(value) + '</dd></div>';
+    }
+
+    function cardMarkup(video) {
+      const photo = httpsUrl(video.thumbnail?.url);
+      const thumbnail = photo ? '<img src="' + photo + '" alt="">' : '';
+      const published = dates.format(new Date(video.publishedAt));
+      return `<li><button class="card" type="button" data-post-id="${escapeHtml(video.postId)}" aria-pressed="false">
+        <span class="thumbnail">${thumbnail}<span class="duration">${duration(video.media.durationSeconds)}</span></span>
+        <span class="card-details"><span class="card-title">${escapeHtml(video.title)}</span>
+          <span class="card-meta">${escapeHtml(video.author.handle)} · ${escapeHtml(published)}</span>
+          ${video.sample ? '<span class="sample">Sample entry</span>' : ''}
+        </span></button></li>`;
+    }
+
+    function selectVideo(video) {
+      if (selectedId === video?.postId) return;
+
+      selectedId = video?.postId ?? null;
+      detail.hidden = !video;
+      if (!video) {
+        detail.replaceChildren();
+        return;
+      }
+
+      const authorUrl = httpsUrl(video.author.url);
+      const sourceUrl = httpsUrl(video.sourceUrl);
+      const authorName = escapeHtml(video.author.name);
+      const date = escapeHtml(dates.format(new Date(video.publishedAt)));
+      const timestamp = escapeHtml(timestamps.format(new Date(video.publishedAt)));
+      const bylineAuthor = authorUrl
+        ? `<a href="${authorUrl}" target="_blank" rel="noopener noreferrer">${authorName}</a>`
+        : authorName;
+      const player = sourceUrl
+        ? `<div class="embed-shell"><blockquote class="twitter-tweet" data-media-max-width="960" data-conversation="none" data-dnt="true" data-theme="dark"><span class="embed-status" role="status">Loading X player…</span><a href="${sourceUrl}" target="_blank" rel="noopener noreferrer">Watch on X</a></blockquote></div>`
+        : '<div class="sample-preview">Sample entry</div>';
+      const facts = [
+        video.media.width && stat('Resolution', video.media.width + ' × ' + video.media.height),
+        video.thumbnail && stat('Thumbnail', video.thumbnail.width + ' × ' + video.thumbnail.height),
+        video.media.subtitleStatus === 'placeholder' && stat('Subtitles', video.media.subtitleLanguage.toUpperCase() + ' · placeholder only')
+      ].filter(Boolean).join('');
+      const metrics = video.engagement ? [
+        ['Post views', 'views'], ['Likes', 'likes'], ['Reposts', 'reposts'], ['Replies', 'replies'], ['Bookmarks', 'bookmarks']
+      ].map(([label, key]) => stat(label, numbers.format(video.engagement[key]))).join('') : '';
+      const snapshotDate = video.engagement?.asOf;
+
+      detail.innerHTML = `
+        <div class="detail-heading">
+          <h2 id="video-title">${escapeHtml(video.title)}</h2>
+          <p class="byline"><span>${bylineAuthor} <span class="handle">${escapeHtml(video.author.handle)}</span></span>
+            <time datetime="${escapeHtml(video.publishedAt)}" title="${timestamp}">${date}</time><span>${duration(video.media.durationSeconds)}</span></p>
+        </div>
+        <div class="video">${player}</div>
+        <div class="detail-content">
+          <p class="caption">${escapeHtml(video.caption)}</p>
+          ${facts ? `<section><h3>Media details</h3><dl class="facts">${facts}</dl></section>` : ''}
+          ${metrics ? `<section><div class="section-heading"><h3>Engagement snapshot</h3>
+            ${snapshotDate ? `<time datetime="${escapeHtml(snapshotDate)}">${escapeHtml(dates.format(new Date(snapshotDate + 'T12:00:00')))}</time>` : ''}
+            </div><dl class="metrics">${metrics}</dl></section>` : ''}
+          ${sourceUrl ? `<div class="extras"><a href="${sourceUrl}" target="_blank" rel="noopener noreferrer">Open original post</a><span>Post ID ${escapeHtml(video.postId)}</span></div>` : ''}
+        </div>`;
+
+      if (sourceUrl) {
+        const embed = detail.querySelector('.embed-shell');
+        window.twttr?.widgets?.load(embed);
+        setTimeout(() => {
+          const status = embed.querySelector('.embed-status');
+          if (status?.isConnected) status.textContent = 'The X player couldn’t load here.';
+        }, 8000);
+      }
+      syncSelection();
+    }
+
+    function syncSelection() {
+      for (const button of cards.querySelectorAll('.card')) {
+        button.setAttribute('aria-pressed', String(button.dataset.postId === selectedId));
+      }
+    }
+
+    function render() {
+      const terms = search.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+      const invalidDates = from.value && through.value && from.value > through.value;
+      const matches = invalidDates ? [] : videos.filter(video => {
+        const day = dateKey(video.publishedAt);
+        const searchable = [video.title, video.caption, video.author.name, video.author.handle, video.postId].join(' ').toLowerCase();
+        return (!author.value || video.author.handle === author.value) &&
+          (!from.value || day >= from.value) &&
+          (!through.value || day <= through.value) &&
+          terms.every(term => searchable.includes(term));
+      });
+
+      count.textContent = matches.length + ' of ' + videos.length + ' videos';
+      cards.innerHTML = matches.map(cardMarkup).join('');
+      cards.hidden = matches.length === 0;
+      empty.hidden = matches.length !== 0;
+      emptyMessage.textContent = invalidDates
+        ? 'Published through must be on or after Published from.'
+        : 'No videos match these filters.';
+
+      selectVideo(matches.find(video => video.postId === selectedId) ?? matches[0]);
+      syncSelection();
+    }
+
+    const authors = new Map(videos.map(video => [video.author.handle, video.author.name]));
+    for (const [handle, name] of [...authors].sort((first, second) => first[1].localeCompare(second[1]))) {
+      author.add(new Option(name + ' (' + handle + ')', handle));
+    }
+
+    form.addEventListener('input', render);
+    form.addEventListener('submit', event => event.preventDefault());
+    form.addEventListener('reset', () => requestAnimationFrame(render));
+    cards.addEventListener('click', event => {
+      const card = event.target.closest('.card');
+      if (card) selectVideo(videos.find(video => video.postId === card.dataset.postId));
+    });
+    render();
+  </script>
+  <script async src="https://platform.twitter.com/widgets.js"></script>
+</body>
+</html>

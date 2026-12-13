@@ -7,7 +7,8 @@
   "scripts": {
     "start": "node server.mjs",
     "dev": "node server.mjs",
-    "check": "node --check server.mjs && node --check app.js && node --check scripts/state-concurrency-smoke.mjs",
-    "smoke:concurrency": "node scripts/state-concurrency-smoke.mjs"
+    "check": "node --check server.mjs && node --check app.js && node --check x-videos.js && node --check x-video-collection.mjs && node --check chrome-extension/timeline.js && node --check chrome-extension/worker.js && node --check scripts/state-concurrency-smoke.mjs",
+    "smoke:concurrency": "node scripts/state-concurrency-smoke.mjs",
+    "smoke:x-videos": "node scripts/x-video-save-smoke.mjs"
   }
 }

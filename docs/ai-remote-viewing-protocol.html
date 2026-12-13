@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Remote Viewing Protocol — Object in a Box</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #090d12;
+      --panel: #111821;
+      --panel-soft: #0d131b;
+      --line: #293544;
+      --text: #edf3f7;
+      --muted: #9aa9b9;
+      --cyan: #6edbd2;
+      --amber: #efbd70;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 85% 0%, rgba(110, 219, 210, .08), transparent 32rem),
+        var(--bg);
+      font-family: var(--sans);
+      line-height: 1.6;
+    }
+
+    a { color: var(--cyan); }
+    a:hover { color: #b6fff8; }
+    .page { width: min(1060px, calc(100% - 32px)); margin: 0 auto; padding: 28px 0 56px; }
+    .topline {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--line);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .mark {
+      width: 40px;
+      height: 40px;
+      display: grid;
+      place-items: center;
+      border-radius: 12px;
+      color: #06100f;
+      background: var(--cyan);
+      font: 900 13px var(--mono);
+    }
+    .brand strong { display: block; font-size: 14px; }
+    .brand span, .source-note { color: var(--muted); font-size: 11px; }
+    .hero { padding: 68px 0 48px; max-width: 850px; }
+    .eyebrow {
+      color: var(--cyan);
+      font: 800 10px var(--mono);
+      letter-spacing: .16em;
+      text-transform: uppercase;
+    }
+    h1 {
+      max-width: 780px;
+      margin: 12px 0 16px;
+      font-size: clamp(40px, 7vw, 76px);
+      line-height: 1.02;
+      letter-spacing: -.045em;
+    }
+    .lead { max-width: 760px; margin: 0; color: var(--muted); font-size: 17px; }
+    .scope {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-top: 28px;
+    }
+    .scope div {
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--panel-soft);
+    }
+    .scope strong { display: block; margin-bottom: 4px; font-size: 12px; }
+    .scope span { color: var(--muted); font-size: 12px; }
+    .scope .not { border-color: #594529; }
+    .scope .not strong { color: var(--amber); }
+
+    .section { padding: 34px 0; border-top: 1px solid var(--line); }
+    .section-head {
+      display: grid;
+      grid-template-columns: 230px minmax(0, 1fr);
+      gap: 28px;
+      margin-bottom: 24px;
+    }
+    h2 { margin: 6px 0 0; font-size: 25px; line-height: 1.2; }
+    .section-head p { max-width: 680px; margin: 0; color: var(--muted); }
+
+    .steps { display: grid; gap: 10px; }
+    .step {
+      display: grid;
+      grid-template-columns: 52px minmax(0, 1fr);
+      gap: 18px;
+      padding: 20px;
+      border: 1px solid var(--line);
+      border-radius: 15px;
+      background: linear-gradient(180deg, var(--panel), var(--panel-soft));
+    }
+    .number {
+      width: 42px;
+      height: 42px;
+      display: grid;
+      place-items: center;
+      border: 1px solid #2c5d5c;
+      border-radius: 12px;
+      color: var(--cyan);
+      background: #102828;
+      font: 800 11px var(--mono);
+    }
+    .step h3 { margin: 1px 0 5px; font-size: 16px; }
+    .step p { margin: 0; color: var(--muted); font-size: 13px; }
+    .say {
+      margin-top: 10px;
+      padding: 11px 13px;
+      border-left: 2px solid var(--cyan);
+      border-radius: 0 9px 9px 0;
+      color: #dff9f6;
+      background: rgba(110, 219, 210, .06);
+      font: 12px/1.6 var(--mono);
+    }
+
+    .rules {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .rule {
+      min-height: 126px;
+      padding: 18px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--panel-soft);
+    }
+    .rule strong { display: block; margin-bottom: 7px; font-size: 14px; }
+    .rule p { margin: 0; color: var(--muted); font-size: 12px; }
+
+    .properties {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 9px;
+    }
+    .property {
+      padding: 15px 10px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      color: #dce7ee;
+      background: var(--panel-soft);
+      text-align: center;
+      font: 11px var(--mono);
+    }
+
+    .prompt {
+      padding: 23px;
+      border: 1px solid #326562;
+      border-radius: 16px;
+      background: #0b1c1d;
+      white-space: pre-wrap;
+      color: #e1f5f2;
+      font: 12px/1.75 var(--mono);
+    }
+    .limits {
+      padding: 21px;
+      border: 1px solid #594529;
+      border-radius: 15px;
+      background: #1b160e;
+    }
+    .limits h3 { margin: 0 0 9px; color: var(--amber); font-size: 15px; }
+    .limits p { margin: 0; color: #cfbea4; font-size: 13px; }
+    .limits p + p { margin-top: 9px; }
+
+    footer {
+      display: flex;
+      justify-content: space-between;
+      gap: 24px;
+      padding-top: 24px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    @media (max-width: 720px) {
+      .page { width: min(100% - 20px, 1060px); padding-top: 14px; }
+      .topline, footer { align-items: flex-start; flex-direction: column; }
+      .source-note { display: none; }
+      .hero { padding: 44px 0 36px; }
+      .scope, .rules { grid-template-columns: 1fr; }
+      .section-head { grid-template-columns: 1fr; gap: 10px; }
+      .properties { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .step { grid-template-columns: 42px minmax(0, 1fr); gap: 12px; padding: 15px; }
+      .number { width: 36px; height: 36px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header class="topline">
+      <div class="brand">
+        <div class="mark">RV</div>
+        <div>
+          <strong>Remote Viewing Protocol</strong>
+          <span>Object-in-a-box method</span>
+        </div>
+      </div>
+      <div class="source-note">Static reference · no session controls</div>
+    </header>
+
+    <section class="hero">
+      <div class="eyebrow">Protocol reference</div>
+      <h1>Describe parts.<br>Do not guess the whole.</h1>
+      <p class="lead">This page gives the object-in-a-box remote-viewing method that Thomas Campbell describes in the interview. It does not include the consciousness pre-flight.</p>
+      <div class="scope">
+        <div>
+          <strong>This page contains</strong>
+          <span>The target setup, reporting rules, property questions, record, reveal, and comparison.</span>
+        </div>
+        <div class="not">
+          <strong>This page does not contain</strong>
+          <span>Claims that the page, the AI, or the method can prove remote viewing or consciousness.</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">Method</div>
+          <h2>The protocol</h2>
+        </div>
+        <p>Use a physical object as the concealed target. Keep the task small. Ask for separate properties before any attempt to name the object.</p>
+      </div>
+
+      <div class="steps">
+        <article class="step">
+          <div class="number">01</div>
+          <div>
+            <h3>Conceal one object</h3>
+            <p>Select a physical object. Put it in a closed box. Do not show or describe it to the viewer.</p>
+          </div>
+        </article>
+        <article class="step">
+          <div class="number">02</div>
+          <div>
+            <h3>Give only the minimum target statement</h3>
+            <p>Do not give the object name, type, material, use, origin, or location.</p>
+            <div class="say">“I have an object in a box.”</div>
+          </div>
+        </article>
+        <article class="step">
+          <div class="number">03</div>
+          <div>
+            <h3>Set the reporting rules</h3>
+            <p>Tell the viewer not to guess, solve, or form a complete image. Ask for small and separate impressions.</p>
+          </div>
+        </article>
+        <article class="step">
+          <div class="number">04</div>
+          <div>
+            <h3>Ask for raw properties</h3>
+            <p>Ask one short property question at a time. Record the first answer before you ask the next question.</p>
+          </div>
+        </article>
+        <article class="step">
+          <div class="number">05</div>
+          <div>
+            <h3>Keep description separate from identification</h3>
+            <p>A property is the main output. If the viewer names an object, mark that name as a guess. Do not use it to change earlier answers.</p>
+          </div>
+        </article>
+        <article class="step">
+          <div class="number">06</div>
+          <div>
+            <h3>Close the description before reveal</h3>
+            <p>Save the complete response. Then open the box. Compare the saved details with the object. Do not rewrite the response after reveal.</p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">Reporting discipline</div>
+          <h2>Four rules</h2>
+        </div>
+        <p>These rules are the center of the method described in the interview.</p>
+      </div>
+      <div class="rules">
+        <article class="rule">
+          <strong>Do not guess</strong>
+          <p>Do not select the most likely object from the available clues.</p>
+        </article>
+        <article class="rule">
+          <strong>Do not solve</strong>
+          <p>Do not use analysis to make the separate properties fit one object.</p>
+        </article>
+        <article class="rule">
+          <strong>Do not seek a complete picture</strong>
+          <p>Report small impressions. A partial answer is valid.</p>
+        </article>
+        <article class="rule">
+          <strong>Keep first impressions</strong>
+          <p>Record each answer before the next question and before target reveal.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">Question set</div>
+          <h2>Raw properties</h2>
+        </div>
+        <p>The interview names these properties. Ask them as separate questions. Do not add target information to a question.</p>
+      </div>
+      <div class="properties">
+        <div class="property">smell</div>
+        <div class="property">ambience</div>
+        <div class="property">size</div>
+        <div class="property">big / small</div>
+        <div class="property">natural / made</div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">Session use</div>
+          <h2>Start text</h2>
+        </div>
+        <p>Paste this text into your session. Then ask one property question at a time.</p>
+      </div>
+      <div class="prompt">I have an object in a closed box.
+
+Do not guess the object. Do not try to solve what it is. Do not form a complete picture.
+
+Report only small, separate impressions. Keep a possible object name separate and mark it as a guess. “No clear impression” is a valid answer.
+
+First question: What, if anything, do you notice about its smell?</div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">Evidence boundary</div>
+          <h2>What the result means</h2>
+        </div>
+        <p>Keep the observation separate from the explanation.</p>
+      </div>
+      <div class="limits">
+        <h3>This is a reported method, not a validated test.</h3>
+        <p>The interview gives an anecdote about a wooden spoon. It does not show a controlled or independent test.</p>
+        <p>A match can be interesting, but one session does not prove remote viewing, consciousness, or access to a shared information field.</p>
+      </div>
+    </section>
+
+    <footer>
+      <span>Protocol source: <a href="https://www.youtube.com/watch?v=KpnOpd2uo4A">Thomas Campbell: “I Taught AI to Remote View”</a></span>
+      <span>Static HTML · no scripts · no stored data</span>
+    </footer>
+  </main>
+</body>
+</html>

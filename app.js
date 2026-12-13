@@ -1,3 +1,5 @@
+import { createXVideosView } from './x-videos.js';
+
 const builtinViews = [
   { id: 'builtin:today', name: 'Today', query: 'created:today' },
   { id: 'builtin:decision', name: 'Needs decision', query: 'status:decision' },
@@ -1408,8 +1410,11 @@ function renderClaudeSession(job) {
 function renderAppViews() {
   els.queueView.hidden = state.activeAppView !== 'queue';
   els.rewatchView.hidden = state.activeAppView !== 'rewatch';
+  xVideosView.setActive(state.activeAppView === 'x-videos');
   document.querySelectorAll('[data-app-view]').forEach((button) => {
-    button.classList.toggle('active', button.dataset.appView === state.activeAppView);
+    const active = button.dataset.appView === state.activeAppView;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-pressed', String(active));
   });
 }
 
@@ -1895,6 +1900,8 @@ async function runSkill() {
   });
   await refresh();
 }
+
+const xVideosView = createXVideosView(document.getElementById('xVideosView'), { escapeHtml, formatDuration });
 
 document.querySelectorAll('[data-app-view]').forEach((button) => {
   button.addEventListener('click', () => {

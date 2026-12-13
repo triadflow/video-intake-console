@@ -76,11 +76,20 @@ Local state is stored in:
 
 That directory is ignored by git.
 
+## Save X Videos from Chrome
+
+Start or restart the console with the current checkout. In Chrome, open **Extensions → Manage Extensions**, enable **Developer mode**, and use **Load unpacked** to select the `chrome-extension/` folder. Reload any X tabs already open.
+
+Click the **Save video** icon in an X video post’s action row. The icon changes to a checkmark and the post appears in **X Videos**. Saves use the X post ID to keep a single entry. The console stores the available post metadata and caches the preview image on disk when X supplies one.
+
+The extension connects to the managed local console at `http://video-intake-console.server.localhost:7313` or a console started with `npm start` at `http://127.0.0.1:4177`.
+
 ## Checks
 
 ```bash
 npm run check
 npm run smoke:concurrency
+npm run smoke:x-videos
 ```
 
 Useful API probes while the server is running:
@@ -109,7 +118,7 @@ Configured actions define:
 The first real target repo used during development is:
 
 ```text
-/Users/rene/projects/living-doc-compositor
+~/projects/living-doc-compositor
 ```
 
 The first real action set includes:
